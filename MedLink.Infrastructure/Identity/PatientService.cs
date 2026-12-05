@@ -88,6 +88,31 @@ public class PatientService : IPatientService
 
         return ServiceResult<PatientDto>.Success(_mapper.Map<PatientDto>(patient));
     }
+    public async Task ResendActivationAsync(string nationalId)
+    {
+        var user = await _userManager.FindByNameAsync(nationalId);
+
+        // نخرج بصمت لو مش موجود أو اتفعّل أو موقوف (ما نكشفش حاجة)
+        if (user is null || user.EmailConfirmed || !user.IsActive || string.IsNullOrEmpty(user.Email))
+            return;
+
+        // نتأكد إنه حساب مريض مش موظف
+        if (!await _userManager.IsInRoleAsync(user, Roles.Patient))
+            return;
+
+        try
+        {
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            await _emailService.SendAsync(
+                user.Email,
+                "كود تفعيل جديد لحسابك في MedLink",
+                BuildEmail(user.FullName, user.NationalId, token));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "فشل إعادة إرسال كود التفعيل للمريض {NationalId}", nationalId);
+        }
+    }
 
     private static string BuildEmail(string fullName, string nationalId, string token) => $"""
         <div dir="rtl" style="font-family:Tahoma,Arial">

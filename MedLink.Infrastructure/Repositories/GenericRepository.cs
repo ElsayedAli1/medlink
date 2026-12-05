@@ -18,10 +18,25 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
     }
 
     public async Task<T?> GetByIdAsync(Guid id)
-        => await _set.FirstOrDefaultAsync(e => e.Id == id && !e.IsDeleted);
+        => await _set.FirstOrDefaultAsync(e => e.Id == id);
 
     public async Task<IReadOnlyList<T>> GetAllAsync()
-        => await _set.Where(e => !e.IsDeleted).ToListAsync();
+        => await _set.ToListAsync();
+
+    public async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate)
+        => await _set.FirstOrDefaultAsync(predicate);
+
+    public async Task<IReadOnlyList<T>> FindAsync(
+        Expression<Func<T, bool>> predicate,
+        params Expression<Func<T, object>>[] includes)
+    {
+        IQueryable<T> query = _set.Where(predicate);
+
+        foreach (var include in includes)
+            query = query.Include(include);
+
+        return await query.ToListAsync();
+    }
 
     public async Task AddAsync(T entity)
         => await _set.AddAsync(entity);
@@ -37,18 +52,5 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
         entity.IsDeleted = true;
         entity.UpdatedAt = DateTime.UtcNow;
         _set.Update(entity);
-    }
-    public async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate)
-    => await _set.Where(e => !e.IsDeleted).FirstOrDefaultAsync(predicate);
-    public async Task<IReadOnlyList<T>> FindAsync(
-    Expression<Func<T, bool>> predicate,
-    params Expression<Func<T, object>>[] includes)
-    {
-        IQueryable<T> query = _set.Where(e => !e.IsDeleted).Where(predicate);
-
-        foreach (var include in includes)
-            query = query.Include(include);
-
-        return await query.ToListAsync();
     }
 }

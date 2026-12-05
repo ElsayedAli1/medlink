@@ -16,7 +16,19 @@ namespace MedLink.API
             builder.Services.AddApplication();
             // Add services to the container.
 
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+     .AddJsonOptions(options =>
+     {
+         options.JsonSerializerOptions.Converters.Add(
+             new System.Text.Json.Serialization.JsonStringEnumConverter());
+     });
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("Angular", policy =>
+                    policy.WithOrigins("http://localhost:4200")
+                          .AllowAnyHeader()
+                          .AllowAnyMethod());
+            });
             var jwtSection = builder.Configuration.GetSection("Jwt");
 
             builder.Services
@@ -43,6 +55,7 @@ namespace MedLink.API
             });
 
             var app = builder.Build();
+            app.UseMiddleware<ExceptionHandlingMiddleware>();
             using (var scope = app.Services.CreateScope())
             {
                 await DbSeeder.SeedAsync(scope.ServiceProvider);
@@ -58,6 +71,7 @@ namespace MedLink.API
             }
 
             app.UseHttpsRedirection();
+            app.UseCors("Angular");
             app.UseAuthentication();
             app.UseAuthorization();
 

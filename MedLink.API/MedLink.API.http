@@ -24,8 +24,18 @@ Content-Type: application/json
   "city": "طنطا",
   "phone": "0403333333"
 }
+### 3) إضافة مستشفى
+POST {{host}}/api/hospitals
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "مستشفى طنطا التعليمى",
+  "city": "طنطا",
+  "phone": "0403333334"
+}
 ### 8) حذف مستشفى
-DELETE {{host}}/api/hospitals/4c1688ce-d2da-4f5e-af66-4f1fccdc18be
+DELETE {{host}}/api/hospitals/6e35df28-d6bf-436f-b19e-e6ec40705f84
 Authorization: Bearer {{login.response.body.$.token}}
 ### 9) Admin يعمل HospitalAdmin
 POST {{host}}/api/users/staff
@@ -92,6 +102,18 @@ Content-Type: application/json
   "email": "patient2@test.com",
   "dateOfBirth": "2001-01-01",
   "bloodType": 3
+}
+### 12-ب) مريض جديد
+POST {{host}}/api/patients/register
+Authorization: Bearer {{hadminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nationalId": "30101010000007",
+  "fullName": "سمير أحمد",
+  "email": "patient3@test.com",
+  "dateOfBirth": "2004-01-01",
+  "bloodType": 5
 }
 
 ### 13) المريض يفعّل حسابه
@@ -244,3 +266,10 @@ Authorization: Bearer {{patientLogin.response.body.$.token}}
 ### 30) المريضة تحمّل ملف
 GET {{host}}/api/patients/me/records/50fea16d-920a-424a-96c7-abf95e2cc3b4/file
 Authorization: Bearer {{patientLogin.response.body.$.token}}
+### 31) إعادة إرسال كود التفعيل
+POST {{host}}/api/auth/resend-activation
+Content-Type: application/json
+
+{
+  "nationalId": "30101010000007"
+}

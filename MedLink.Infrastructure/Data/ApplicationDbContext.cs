@@ -83,5 +83,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(u => u.NationalId).IsRequired().HasMaxLength(14);
             e.HasIndex(u => u.NationalId).IsUnique();
         });
+        // ===== Global Query Filter (Soft Delete) =====
+        builder.Entity<Patient>().HasQueryFilter(e => !e.IsDeleted);
+        builder.Entity<Hospital>().HasQueryFilter(e => !e.IsDeleted);
+        builder.Entity<MedicalRecord>().HasQueryFilter(e => !e.IsDeleted);
+        builder.Entity<AccessLog>().HasQueryFilter(e => !e.IsDeleted);
     }
 }

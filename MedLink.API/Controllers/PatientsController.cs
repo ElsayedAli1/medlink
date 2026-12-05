@@ -1,18 +1,13 @@
-﻿using System.Security.Claims;
-using MedLink.Application.Common;
-using MedLink.Application.Constants;
+﻿using MedLink.Application.Constants;
 using MedLink.Application.DTOs.Patients;
-using MedLink.Application.DTOs.Users;
 using MedLink.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MedLink.API.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
 [Authorize]
-public class PatientsController : ControllerBase
+public class PatientsController : BaseApiController
 {
     private readonly IPatientService _patientService;
     private readonly IPatientAccessService _accessService;
@@ -31,6 +26,8 @@ public class PatientsController : ControllerBase
     // ===== تسجيل مريض =====
     [HttpPost("register")]
     [Authorize(Roles = $"{Roles.Doctor},{Roles.HospitalAdmin},{Roles.Receptionist}")]
+    [ProducesResponseType(typeof(PatientDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PatientDto>> Register(RegisterPatientDto dto)
     {
         var result = await _patientService.RegisterAsync(dto);
@@ -44,6 +41,8 @@ public class PatientsController : ControllerBase
     // ===== ملخص الطوارئ (وصول عادي) =====
     [HttpGet("{nationalId}/summary")]
     [Authorize(Roles = Roles.Doctor)]
+    [ProducesResponseType(typeof(EmergencySummaryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EmergencySummaryDto>> GetSummary(string nationalId)
     {
         var result = await _accessService.GetEmergencySummaryAsync(nationalId, GetCurrentUser());
@@ -54,6 +53,8 @@ public class PatientsController : ControllerBase
     // ===== الملف الكامل (وصول طارئ) =====
     [HttpPost("{nationalId}/emergency-access")]
     [Authorize(Roles = Roles.Doctor)]
+    [ProducesResponseType(typeof(FullProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FullProfileDto>> EmergencyAccess(
         string nationalId, EmergencyAccessRequest request)
     {
@@ -66,15 +67,20 @@ public class PatientsController : ControllerBase
     // ===== المريض يشوف مين فتح ملفه =====
     [HttpGet("me/access-log")]
     [Authorize(Roles = Roles.Patient)]
+    [ProducesResponseType(typeof(IReadOnlyList<AccessLogDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<AccessLogDto>>> GetMyAccessLog()
     {
         var result = await _accessService.GetMyAccessLogAsync(GetCurrentUser());
 
         return result.Succeeded ? Ok(result.Data) : ToErrorResult(result);
     }
+
     // ===== إضافة سجل طبي =====
     [HttpPost("{nationalId}/records")]
     [Authorize(Roles = $"{Roles.Doctor},{Roles.Lab}")]
+    [ProducesResponseType(typeof(MedicalRecordDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MedicalRecordDto>> AddRecord(
         string nationalId, CreateMedicalRecordDto dto)
     {
@@ -88,6 +94,8 @@ public class PatientsController : ControllerBase
     // ===== تحديث ملخص الطوارئ =====
     [HttpPut("{nationalId}/summary")]
     [Authorize(Roles = Roles.Doctor)]
+    [ProducesResponseType(typeof(EmergencySummaryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EmergencySummaryDto>> UpdateSummary(
         string nationalId, UpdatePatientSummaryDto dto)
     {
@@ -95,9 +103,12 @@ public class PatientsController : ControllerBase
 
         return result.Succeeded ? Ok(result.Data) : ToErrorResult(result);
     }
+
     // ===== المريض يشوف ملفه الكامل =====
     [HttpGet("me")]
     [Authorize(Roles = Roles.Patient)]
+    [ProducesResponseType(typeof(FullProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FullProfileDto>> GetMyProfile()
     {
         var result = await _accessService.GetMyProfileAsync(GetCurrentUser());
@@ -108,6 +119,9 @@ public class PatientsController : ControllerBase
     // ===== المريض يحمّل ملف من سجلاته =====
     [HttpGet("me/records/{recordId:guid}/file")]
     [Authorize(Roles = Roles.Patient)]
+    [Produces("application/octet-stream")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DownloadMyFile(Guid recordId)
     {
         var result = await _recordService.DownloadMyFileAsync(recordId, GetCurrentUser());
@@ -117,19 +131,4 @@ public class PatientsController : ControllerBase
 
         return File(result.Data!.Content, result.Data.ContentType, result.Data.FileName);
     }
-    // ===== دوال مساعدة =====
-    private CurrentUser GetCurrentUser() => new()
-    {
-        Id = User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-        Role = User.FindFirstValue(ClaimTypes.Role)!,
-        HospitalId = Guid.TryParse(User.FindFirstValue("hospitalId"), out var hid) ? hid : null
-    };
-
-    private ActionResult ToErrorResult<T>(ServiceResult<T> result) => result.ErrorType switch
-    {
-        ServiceError.Conflict => Conflict(new { message = result.Error }),
-        ServiceError.NotFound => NotFound(new { message = result.Error }),
-        ServiceError.Forbidden => StatusCode(StatusCodes.Status403Forbidden, new { message = result.Error }),
-        _ => BadRequest(new { message = result.Error })
-    };
 }

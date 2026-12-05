@@ -9,10 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MedLink.API.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
 [Authorize]
-public class RecordsController : ControllerBase
+public class RecordsController : BaseApiController
 {
     private readonly IMedicalRecordService _recordService;
 
@@ -46,18 +44,5 @@ public class RecordsController : ControllerBase
         return File(result.Data!.Content, result.Data.ContentType, result.Data.FileName);
     }
 
-    private CurrentUser GetCurrentUser() => new()
-    {
-        Id = User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-        Role = User.FindFirstValue(ClaimTypes.Role)!,
-        HospitalId = Guid.TryParse(User.FindFirstValue("hospitalId"), out var hid) ? hid : null
-    };
-
-    private ActionResult ToErrorResult<T>(ServiceResult<T> result) => result.ErrorType switch
-    {
-        ServiceError.Conflict => Conflict(new { message = result.Error }),
-        ServiceError.NotFound => NotFound(new { message = result.Error }),
-        ServiceError.Forbidden => StatusCode(StatusCodes.Status403Forbidden, new { message = result.Error }),
-        _ => BadRequest(new { message = result.Error })
-    };
+  
 }

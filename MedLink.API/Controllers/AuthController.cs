@@ -9,10 +9,12 @@ namespace MedLink.API.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IPatientService _patientService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, IPatientService patientService)
     {
         _authService = authService;
+        _patientService = patientService;
     }
 
     [HttpPost("login")]
@@ -34,5 +36,13 @@ public class AuthController : ControllerBase
             return BadRequest(new { message = result.Error });
 
         return Ok(new { message = "تم تفعيل الحساب، تقدر تسجّل دخول دلوقتي" });
+    }
+    [HttpPost("resend-activation")]
+    public async Task<IActionResult> ResendActivation(ResendActivationDto dto)
+    {
+        await _patientService.ResendActivationAsync(dto.NationalId);
+
+        // نفس الرد دايماً
+        return Ok(new { message = "لو الحساب موجود وغير مفعّل، هيوصلك كود جديد على الإيميل المسجّل" });
     }
 }

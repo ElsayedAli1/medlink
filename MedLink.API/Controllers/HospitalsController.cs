@@ -6,10 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MedLink.API.Controllers;
 
-[ApiController]
-[Route("api/[controller]")]
 [Authorize]
-public class HospitalsController : ControllerBase
+public class HospitalsController : BaseApiController
 {
     private readonly IHospitalService _hospitalService;
 
@@ -19,10 +17,13 @@ public class HospitalsController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<HospitalDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<HospitalDto>>> GetAll()
         => Ok(await _hospitalService.GetAllAsync());
 
     [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(HospitalDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<HospitalDto>> GetById(Guid id)
     {
         var hospital = await _hospitalService.GetByIdAsync(id);
@@ -31,6 +32,7 @@ public class HospitalsController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(typeof(HospitalDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<HospitalDto>> Create(CreateHospitalDto dto)
     {
         var created = await _hospitalService.CreateAsync(dto);
@@ -39,6 +41,8 @@ public class HospitalsController : ControllerBase
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(typeof(HospitalDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<HospitalDto>> Update(Guid id, UpdateHospitalDto dto)
     {
         var updated = await _hospitalService.UpdateAsync(id, dto);
@@ -47,6 +51,8 @@ public class HospitalsController : ControllerBase
 
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id)
     {
         var deleted = await _hospitalService.DeleteAsync(id);
