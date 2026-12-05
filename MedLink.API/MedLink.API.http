@@ -1,0 +1,246 @@
+@host = https://localhost:7131
+
+### 1) تسجيل الدخول
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nationalId": "29001010000001",
+  "password": "Admin@12345"
+}
+
+### 2) عرض المستشفيات
+GET {{host}}/api/hospitals
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 3) إضافة مستشفى
+POST {{host}}/api/hospitals
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "مستشفى طنطا الجامعي",
+  "city": "طنطا",
+  "phone": "0403333333"
+}
+### 8) حذف مستشفى
+DELETE {{host}}/api/hospitals/4c1688ce-d2da-4f5e-af66-4f1fccdc18be
+Authorization: Bearer {{login.response.body.$.token}}
+### 9) Admin يعمل HospitalAdmin
+POST {{host}}/api/users/staff
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nationalId": "29101010000002",
+  "fullName": "مدير مستشفى طنطا",
+  "email": "hadmin@tanta.com",
+  "password": "Hadmin@12345",
+  "role": "HospitalAdmin",
+  "hospitalId": "dbb5180a-4a2d-4916-b79d-a13bb98f7bfe"
+}
+### 10) HospitalAdmin يسجّل دخول
+# @name hadminLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nationalId": "29101010000002",
+  "password": "Hadmin@12345"
+}
+
+### 11) HospitalAdmin يعمل دكتور (من غير hospitalId)
+POST {{host}}/api/users/staff
+Authorization: Bearer {{hadminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nationalId": "29201010000003",
+  "fullName": "د. أحمد علي",
+  "email": "doctor1@tanta.com",
+  "password": "Doctor@12345",
+  "role": "Doctor"
+}
+//////////////////
+
+### 12) HospitalAdmin يسجّل مريض
+POST {{host}}/api/patients/register
+Authorization: Bearer {{hadminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nationalId": "30001010000004",
+  "fullName": "محمد حسن",
+  "email": "patient1@test.com",
+  "dateOfBirth": "2000-01-01",
+  "bloodType": 7,
+  "chronicDiseases": "سكر",
+  "allergies": "بنسلين",
+  "emergencyContactName": "حسن محمد",
+  "emergencyContactPhone": "01000000000"
+}
+
+### 12-ب) مريض جديد
+POST {{host}}/api/patients/register
+Authorization: Bearer {{hadminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nationalId": "30101010000005",
+  "fullName": "سارة أحمد",
+  "email": "patient2@test.com",
+  "dateOfBirth": "2001-01-01",
+  "bloodType": 3
+}
+
+### 13) المريض يفعّل حسابه
+POST {{host}}/api/auth/activate
+Content-Type: application/json
+
+{
+  "nationalId": "30101010000005",
+  "token": "CfDJ8IOr/2h8I+JHjG7ny/ZVEKMI2HUACXXnLqS7jFB3seU+Vv6/+qjEbzR2CkRbpyl+ed0rhud7UekNRi8ojafjEvjIRfURr+v6VlNJ9Kj4PmRQlstluCfcv4w1hijHWs7Ln5PjE1nzzzovL4jaRBYImVdGnLUiCaJ3OyPYwOr28yLgHbgPBSxLtsgABwgLxBGnu2oYL5YCRWQxKPDoAEiB4P8tz4Nsla3LkobkaGrpRAIO",
+  "newPassword": "Patient@12345"
+}
+### 14) المريض يسجّل دخول
+# @name patientLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nationalId": "30101010000005",
+  "password": "Patient@12345"
+}
+
+### 15) الدكتور يسجّل دخول
+# @name doctorLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nationalId": "29201010000003",
+  "password": "Doctor@12345"
+}
+
+### 16) ملخص الطوارئ
+GET {{host}}/api/patients/30101010000005/summary
+Authorization: Bearer {{doctorLogin.response.body.$.token}}
+
+### 17) وصول طارئ
+POST {{host}}/api/patients/30101010000005/emergency-access
+Authorization: Bearer {{doctorLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reason": "مريضة فاقدة الوعي في الاستقبال بعد حادث"
+}
+
+### 18) سبب قصير
+POST {{host}}/api/patients/30101010000005/emergency-access
+Authorization: Bearer {{doctorLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reason": "طوارئ"
+}
+
+### 19) رقم قومي غير مسجّل
+GET {{host}}/api/patients/11111111111111/summary
+Authorization: Bearer {{doctorLogin.response.body.$.token}}
+
+### 20) المريضة تسجّل دخول
+# @name patientLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nationalId": "30101010000005",
+  "password": "Patient@12345"
+}
+
+### 21) مين فتح ملفي؟
+GET {{host}}/api/patients/me/access-log
+Authorization: Bearer {{patientLogin.response.body.$.token}}
+
+### 22) الدكتور يضيف سجل طبي
+POST {{host}}/api/patients/30101010000005/records
+Authorization: Bearer {{doctorLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "type": 6,
+  "title": "التهاب رئوي",
+  "notes": "ارتفاع حرارة وسعال منذ 3 أيام، تم وصف مضاد حيوي"
+}
+
+### 23) الدكتور يحدّث الملخص
+PUT {{host}}/api/patients/30101010000005/summary
+Authorization: Bearer {{doctorLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "bloodType": 3,
+  "chronicDiseases": "سكر النوع الثاني",
+  "allergies": "بنسلين",
+  "currentMedications": "ميتفورمين 500",
+  "emergencyContactName": "أحمد محمود",
+  "emergencyContactPhone": "01000000001"
+}
+
+### 24) رفع ملف على سجل
+POST {{host}}/api/records/50fea16d-920a-424a-96c7-abf95e2cc3b4/file
+Authorization: Bearer {{doctorLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="file"; filename="xray.png"
+Content-Type: image/png
+
+< C:\Users\KF6\Pictures\Screenshots\Screenshot (3).png
+------Boundary--
+
+### 25) تحميل الملف
+GET {{host}}/api/records/50fea16d-920a-424a-96c7-abf95e2cc3b4/file
+Authorization: Bearer {{doctorLogin.response.body.$.token}}
+
+### 26) HospitalAdmin يعمل حساب معمل
+POST {{host}}/api/users/staff
+Authorization: Bearer {{hadminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nationalId": "29301010000006",
+  "fullName": "معمل طنطا المركزي",
+  "email": "lab1@tanta.com",
+  "password": "Lab@12345",
+  "role": "Lab"
+}
+
+### 27) المعمل يسجّل دخول
+# @name labLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nationalId": "29301010000006",
+  "password": "Lab@12345"
+}
+
+### 28) المعمل يضيف تحليل
+POST {{host}}/api/patients/30101010000005/records
+Authorization: Bearer {{labLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "type": 1,
+  "title": "صورة دم كاملة CBC",
+  "notes": "الهيموجلوبين 11.2، كرات الدم البيضاء مرتفعة"
+}
+
+### 29) المريضة تشوف ملفها
+GET {{host}}/api/patients/me
+Authorization: Bearer {{patientLogin.response.body.$.token}}
+### 30) المريضة تحمّل ملف
+GET {{host}}/api/patients/me/records/50fea16d-920a-424a-96c7-abf95e2cc3b4/file
+Authorization: Bearer {{patientLogin.response.body.$.token}}
