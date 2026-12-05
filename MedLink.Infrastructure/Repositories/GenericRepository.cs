@@ -53,4 +53,28 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
         entity.UpdatedAt = DateTime.UtcNow;
         _set.Update(entity);
     }
+    public async Task<(IReadOnlyList<T> Items, int TotalCount)> FindPagedAsync(
+    Expression<Func<T, bool>> predicate,
+    int page,
+    int pageSize,
+    Expression<Func<T, object>> orderBy,
+    bool descending,
+    params Expression<Func<T, object>>[] includes)
+    {
+        IQueryable<T> query = _set.Where(predicate);
+
+        foreach (var include in includes)
+            query = query.Include(include);
+
+        var total = await query.CountAsync();
+
+        query = descending ? query.OrderByDescending(orderBy) : query.OrderBy(orderBy);
+
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (items, total);
+    }
 }

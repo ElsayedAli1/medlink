@@ -77,47 +77,52 @@ public class PatientAccessService : IPatientAccessService
     }
 
     // ===== 3) المريض يشوف مين فتح ملفه =====
-    public async Task<ServiceResult<IReadOnlyList<AccessLogDto>>> GetMyAccessLogAsync(
-        CurrentUser patientUser)
+    public async Task<ServiceResult<PagedResult<AccessLogDto>>> GetMyAccessLogAsync(
+     CurrentUser patientUser, PageRequest paging)
     {
         if (patientUser.Role != Roles.Patient)
-            return ServiceResult<IReadOnlyList<AccessLogDto>>.Fail(
+            return ServiceResult<PagedResult<AccessLogDto>>.Fail(
                 "للمرضى فقط", ServiceError.Forbidden);
 
-        // نعرف الرقم القومي من حساب المستخدم اللي في التوكن
         var user = await _userManager.FindByIdAsync(patientUser.Id);
         if (user is null)
-            return ServiceResult<IReadOnlyList<AccessLogDto>>.Fail(
+            return ServiceResult<PagedResult<AccessLogDto>>.Fail(
                 "الحساب غير موجود", ServiceError.NotFound);
 
         var patient = await _unitOfWork.Patients.FirstOrDefaultAsync(p => p.NationalId == user.NationalId);
         if (patient is null)
-            return ServiceResult<IReadOnlyList<AccessLogDto>>.Fail(
+            return ServiceResult<PagedResult<AccessLogDto>>.Fail(
                 "الملف الطبي غير موجود", ServiceError.NotFound);
 
-        var logs = await _unitOfWork.AccessLogs.FindAsync(
+        var (logs, total) = await _unitOfWork.AccessLogs.FindPagedAsync(
             a => a.PatientId == patient.Id,
+            paging.Page,
+            paging.PageSize,
+            a => a.CreatedAt,
+            descending: true,
             a => a.Hospital!);
 
-        // نجيب أسماء اللي فتحوا الملف مرة واحدة
         var userIds = logs.Select(l => l.AccessedByUserId).Distinct().ToList();
         var names = await _userManager.Users
             .Where(u => userIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.FullName);
 
-        var result = logs
-            .OrderByDescending(l => l.CreatedAt)
-            .Select(l => new AccessLogDto
-            {
-                AccessedAt = l.CreatedAt,
-                AccessedByName = names.GetValueOrDefault(l.AccessedByUserId, "غير معروف"),
-                HospitalName = l.Hospital?.Name,
-                AccessType = l.AccessType,
-                Reason = l.Reason
-            })
-            .ToList();
+        var items = logs.Select(l => new AccessLogDto
+        {
+            AccessedAt = l.CreatedAt,
+            AccessedByName = names.GetValueOrDefault(l.AccessedByUserId, "غير معروف"),
+            HospitalName = l.Hospital?.Name,
+            AccessType = l.AccessType,
+            Reason = l.Reason
+        }).ToList();
 
-        return ServiceResult<IReadOnlyList<AccessLogDto>>.Success(result);
+        return ServiceResult<PagedResult<AccessLogDto>>.Success(new PagedResult<AccessLogDto>
+        {
+            Items = items,
+            Page = paging.Page,
+            PageSize = paging.PageSize,
+            TotalCount = total
+        });
     }
 
     // ===== دالة مساعدة: تسجيل الدخول في الـ AccessLog =====

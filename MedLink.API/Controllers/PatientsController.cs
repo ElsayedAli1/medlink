@@ -1,4 +1,5 @@
-﻿using MedLink.Application.Constants;
+﻿using MedLink.Application.Common;
+using MedLink.Application.Constants;
 using MedLink.Application.DTOs.Patients;
 using MedLink.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -64,14 +65,14 @@ public class PatientsController : BaseApiController
         return result.Succeeded ? Ok(result.Data) : ToErrorResult(result);
     }
 
-    // ===== المريض يشوف مين فتح ملفه =====
     [HttpGet("me/access-log")]
     [Authorize(Roles = Roles.Patient)]
-    [ProducesResponseType(typeof(IReadOnlyList<AccessLogDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<AccessLogDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IReadOnlyList<AccessLogDto>>> GetMyAccessLog()
+    public async Task<ActionResult<PagedResult<AccessLogDto>>> GetMyAccessLog(
+    [FromQuery] PageRequest paging)
     {
-        var result = await _accessService.GetMyAccessLogAsync(GetCurrentUser());
+        var result = await _accessService.GetMyAccessLogAsync(GetCurrentUser(), paging);
 
         return result.Succeeded ? Ok(result.Data) : ToErrorResult(result);
     }

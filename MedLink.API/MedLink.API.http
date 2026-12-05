@@ -273,3 +273,7 @@ Content-Type: application/json
 {
   "nationalId": "30101010000007"
 }
+
+### 32) سجل الدخول بصفحات
+GET {{host}}/api/patients/me/access-log?page=1&pageSize=3
+Authorization: Bearer {{patientLogin.response.body.$.token}}

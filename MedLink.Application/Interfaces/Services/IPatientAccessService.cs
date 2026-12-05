@@ -12,7 +12,7 @@ public interface IPatientAccessService
     Task<ServiceResult<FullProfileDto>> GetFullProfileAsync(
         string nationalId, string reason, CurrentUser doctor);
 
-    Task<ServiceResult<IReadOnlyList<AccessLogDto>>> GetMyAccessLogAsync(
-        CurrentUser patient);
+    Task<ServiceResult<PagedResult<AccessLogDto>>> GetMyAccessLogAsync(
+       CurrentUser patient, PageRequest paging);
     Task<ServiceResult<FullProfileDto>> GetMyProfileAsync(CurrentUser patientUser);
 }

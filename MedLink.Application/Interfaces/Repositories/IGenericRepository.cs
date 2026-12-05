@@ -14,4 +14,11 @@ public interface IGenericRepository<T> where T : BaseEntity
     Task<IReadOnlyList<T>> FindAsync(
     Expression<Func<T, bool>> predicate,
     params Expression<Func<T, object>>[] includes);
+    Task<(IReadOnlyList<T> Items, int TotalCount)> FindPagedAsync(
+    Expression<Func<T, bool>> predicate,
+    int page,
+    int pageSize,
+    Expression<Func<T, object>> orderBy,
+    bool descending,
+    params Expression<Func<T, object>>[] includes);
 }
