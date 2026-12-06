@@ -277,3 +277,15 @@ Content-Type: application/json
 ### 32) سجل الدخول بصفحات
 GET {{host}}/api/patients/me/access-log?page=1&pageSize=3
 Authorization: Bearer {{patientLogin.response.body.$.token}}
+
+### 33) الـ Admin يشوف مديري المستشفيات
+GET {{host}}/api/users/staff
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 34) مدير المستشفى يشوف موظفي مستشفاه
+GET {{host}}/api/users/staff
+Authorization: Bearer {{hadminLogin.response.body.$.token}}
+
+### 35) الدكتور يحاول (ممنوع)
+GET {{host}}/api/users/staff
+Authorization: Bearer {{doctorLogin.response.body.$.token}}

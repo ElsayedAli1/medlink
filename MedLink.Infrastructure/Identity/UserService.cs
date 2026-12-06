@@ -90,4 +90,111 @@ public class UserService : IUserService
             IsActive = user.IsActive
         });
     }
+    public async Task<ServiceResult<IReadOnlyList<UserDto>>> GetStaffAsync(CurrentUser currentUser)
+    {
+        // مين يشوف أنهي أدوار؟ (نفس جدول إنشاء الحسابات)
+        var roles = currentUser.Role switch
+        {
+            Roles.Admin => new[] { Roles.HospitalAdmin },
+            Roles.HospitalAdmin => new[] { Roles.Doctor, Roles.Receptionist, Roles.Lab },
+            _ => Array.Empty<string>()
+        };
+
+        if (roles.Length == 0)
+            return ServiceResult<IReadOnlyList<UserDto>>.Fail("غير مسموح", ServiceError.Forbidden);
+
+        if (currentUser.Role == Roles.HospitalAdmin && currentUser.HospitalId is null)
+            return ServiceResult<IReadOnlyList<UserDto>>.Fail(
+                "حسابك غير مرتبط بمستشفى", ServiceError.Forbidden);
+
+        var hospitals = (await _unitOfWork.Hospitals.GetAllAsync())
+            .ToDictionary(h => h.Id, h => h.Name);
+
+        var result = new List<UserDto>();
+
+        foreach (var role in roles)
+        {
+            var users = await _userManager.GetUsersInRoleAsync(role);
+
+            foreach (var u in users)
+            {
+                // مدير المستشفى يشوف مستشفاه بس (من التوكن)
+                if (currentUser.Role == Roles.HospitalAdmin && u.HospitalId != currentUser.HospitalId)
+                    continue;
+
+                result.Add(new UserDto
+                {
+                    Id = u.Id,
+                    NationalId = u.NationalId,
+                    FullName = u.FullName,
+                    Email = u.Email ?? string.Empty,
+                    Role = role,
+                    HospitalId = u.HospitalId,
+                    HospitalName = u.HospitalId.HasValue
+                        ? hospitals.GetValueOrDefault(u.HospitalId.Value)
+                        : null,
+                    IsActive = u.IsActive
+                });
+            }
+        }
+
+        return ServiceResult<IReadOnlyList<UserDto>>.Success(
+            result.OrderBy(x => x.FullName).ToList());
+    }
+    public async Task<ServiceResult<UserDto>> SetActiveAsync(
+    string userId, bool isActive, CurrentUser currentUser)
+    {
+        // الأدوار اللي يقدر يتحكم فيها (نفس جدول الإنشاء)
+        var manageable = currentUser.Role switch
+        {
+            Roles.Admin => new[] { Roles.HospitalAdmin },
+            Roles.HospitalAdmin => new[] { Roles.Doctor, Roles.Receptionist, Roles.Lab },
+            _ => Array.Empty<string>()
+        };
+
+        if (manageable.Length == 0)
+            return ServiceResult<UserDto>.Fail("غير مسموح", ServiceError.Forbidden);
+
+        if (userId == currentUser.Id)
+            return ServiceResult<UserDto>.Fail("لا يمكنك إيقاف حسابك بنفسك");
+
+        const string notFound = "الحساب غير موجود";
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+            return ServiceResult<UserDto>.Fail(notFound, ServiceError.NotFound);
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var role = roles.FirstOrDefault(r => manageable.Contains(r));
+
+        // مش من الأدوار اللي تقدر تتحكم فيها
+        if (role is null)
+            return ServiceResult<UserDto>.Fail(notFound, ServiceError.NotFound);
+
+        // مدير المستشفى: مستشفاه بس (من التوكن)
+        if (currentUser.Role == Roles.HospitalAdmin && user.HospitalId != currentUser.HospitalId)
+            return ServiceResult<UserDto>.Fail(notFound, ServiceError.NotFound);
+
+        user.IsActive = isActive;
+        var update = await _userManager.UpdateAsync(user);
+        if (!update.Succeeded)
+            return ServiceResult<UserDto>.Fail(
+                string.Join(" | ", update.Errors.Select(e => e.Description)));
+
+        string? hospitalName = null;
+        if (user.HospitalId.HasValue)
+            hospitalName = (await _unitOfWork.Hospitals.GetByIdAsync(user.HospitalId.Value))?.Name;
+
+        return ServiceResult<UserDto>.Success(new UserDto
+        {
+            Id = user.Id,
+            NationalId = user.NationalId,
+            FullName = user.FullName,
+            Email = user.Email ?? string.Empty,
+            Role = role,
+            HospitalId = user.HospitalId,
+            HospitalName = hospitalName,
+            IsActive = user.IsActive
+        });
+    }
 }

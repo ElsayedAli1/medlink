@@ -1,10 +1,13 @@
 using MedLink.API.Extensions;
+using MedLink.Application.Extensions;
 using MedLink.Infrastructure.Data;
 using MedLink.Infrastructure.Extensions;
+using MedLink.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
 using System.Text;
-using MedLink.Application.Extensions;
 namespace MedLink.API
 {
     public class Program
@@ -46,6 +49,20 @@ namespace MedLink.API
                         IssuerSigningKey = new SymmetricSecurityKey(
                             Encoding.UTF8.GetBytes(jwtSection["Key"]!)),
                         ClockSkew = TimeSpan.Zero
+                    };
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnTokenValidated = async context =>
+                        {
+                            var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                            var userManager = context.HttpContext.RequestServices
+                                .GetRequiredService<UserManager<ApplicationUser>>();
+
+                            var user = userId is null ? null : await userManager.FindByIdAsync(userId);
+
+                            if (user is null || !user.IsActive)
+                                context.Fail("الحساب غير نشط");
+                        }
                     };
                 });
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

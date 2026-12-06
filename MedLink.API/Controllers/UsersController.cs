@@ -26,4 +26,23 @@ public class UsersController : BaseApiController
             ? StatusCode(StatusCodes.Status201Created, result.Data)
             : ToErrorResult(result);
     }
+    [HttpGet("staff")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.HospitalAdmin}")]
+    [ProducesResponseType(typeof(IReadOnlyList<UserDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<UserDto>>> GetStaff()
+    {
+        var result = await _userService.GetStaffAsync(GetCurrentUser());
+
+        return result.Succeeded ? Ok(result.Data) : ToErrorResult(result);
+    }
+    [HttpPut("{id}/active")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.HospitalAdmin}")]
+    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UserDto>> SetActive(string id, SetActiveDto dto)
+    {
+        var result = await _userService.SetActiveAsync(id, dto.IsActive, GetCurrentUser());
+
+        return result.Succeeded ? Ok(result.Data) : ToErrorResult(result);
+    }
 }
