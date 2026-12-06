@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IMedicalRecordService, MedicalRecordService>();
         //Files
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<IDashboardService, DashboardService>();
         return services;
     }
 }

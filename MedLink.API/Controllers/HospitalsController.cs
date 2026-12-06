@@ -53,9 +53,11 @@ public class HospitalsController : BaseApiController
     [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var deleted = await _hospitalService.DeleteAsync(id);
-        return deleted ? NoContent() : NotFound();
+        var result = await _hospitalService.DeleteAsync(id);
+
+        return result.Succeeded ? NoContent() : ToErrorResult(result);
     }
 }

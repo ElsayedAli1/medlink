@@ -21,4 +21,5 @@ public interface IGenericRepository<T> where T : BaseEntity
     Expression<Func<T, object>> orderBy,
     bool descending,
     params Expression<Func<T, object>>[] includes);
+    Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
 }

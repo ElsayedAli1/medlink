@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using MedLink.Application.Common;
 using MedLink.Application.DTOs.Hospitals;
 using MedLink.Application.Interfaces.Repositories;
 using MedLink.Application.Interfaces.Services;
@@ -53,15 +54,23 @@ public class HospitalService : IHospitalService
         return _mapper.Map<HospitalDto>(hospital);
     }
 
-    public async Task<bool> DeleteAsync(Guid id)
+    public async Task<ServiceResult<bool>> DeleteAsync(Guid id)
     {
         var hospital = await _unitOfWork.Hospitals.GetByIdAsync(id);
         if (hospital is null)
-            return false;
+            return ServiceResult<bool>.Fail("المستشفى غير موجودة", ServiceError.NotFound);
+
+        var hasRecords = await _unitOfWork.MedicalRecords.CountAsync(r => r.HospitalId == id) > 0;
+        var hasLogs = await _unitOfWork.AccessLogs.CountAsync(a => a.HospitalId == id) > 0;
+
+        if (hasRecords || hasLogs)
+            return ServiceResult<bool>.Fail(
+                "لا يمكن حذف مستشفى مرتبطة بسجلات مرضى. السجلات الطبية لها قيمة قانونية.",
+                ServiceError.Conflict);
 
         _unitOfWork.Hospitals.Delete(hospital);
         await _unitOfWork.SaveChangesAsync();
 
-        return true;
+        return ServiceResult<bool>.Success(true);
     }
 }

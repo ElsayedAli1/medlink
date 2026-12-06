@@ -77,4 +77,9 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
 
         return (items, total);
     }
+    public async Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null)
+    => predicate is null
+        ? await _set.CountAsync()
+        : await _set.CountAsync(predicate);
+
 }
