@@ -25,6 +25,8 @@ public abstract class BaseApiController : ControllerBase
         ServiceError.Conflict => Conflict(new { message = result.Error }),
         ServiceError.NotFound => NotFound(new { message = result.Error }),
         ServiceError.Forbidden => StatusCode(StatusCodes.Status403Forbidden, new { message = result.Error }),
+        ServiceError.TooManyRequests => StatusCode(StatusCodes.Status429TooManyRequests, new { message = result.Error }),
         _ => BadRequest(new { message = result.Error })
+
     };
 }

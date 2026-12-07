@@ -1,11 +1,16 @@
-﻿using MedLink.Application.DTOs.Auth;
+﻿using MedLink.Application.Common;
+using MedLink.Application.DTOs.Auth;
 using MedLink.Application.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 
 namespace MedLink.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting("auth")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
@@ -22,10 +27,12 @@ public class AuthController : ControllerBase
     {
         var result = await _authService.LoginAsync(request);
 
-        if (result is null)
-            return Unauthorized(new { message = "الرقم القومي أو كلمة السر غير صحيحة" });
+        if (result.Succeeded)
+            return Ok(result.Data);
 
-        return Ok(result);
+        return result.ErrorType == ServiceError.TooManyRequests
+            ? StatusCode(StatusCodes.Status429TooManyRequests, new { message = result.Error })
+            : Unauthorized(new { message = result.Error });
     }
     [HttpPost("activate")]
     public async Task<IActionResult> Activate(ActivateAccountDto dto)
@@ -44,5 +51,35 @@ public class AuthController : ControllerBase
 
         // نفس الرد دايماً
         return Ok(new { message = "لو الحساب موجود وغير مفعّل، هيوصلك كود جديد على الإيميل المسجّل" });
+    }
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
+    {
+        await _authService.ForgotPasswordAsync(dto.NationalId);
+
+        // نفس الرد دايماً
+        return Ok(new { message = "لو الحساب موجود ومفعّل، هيوصلك كود على الإيميل المسجّل" });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
+    {
+        var result = await _authService.ResetPasswordAsync(dto);
+
+        return result.Succeeded
+            ? Ok(new { message = "تم تغيير كلمة السر، سجّل دخولك الآن" })
+            : BadRequest(new { message = result.Error });
+    }
+
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordDto dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var result = await _authService.ChangePasswordAsync(userId, dto);
+
+        return result.Succeeded
+            ? Ok(new { message = "تم تغيير كلمة السر" })
+            : BadRequest(new { message = result.Error });
     }
 }

@@ -5,9 +5,11 @@ using MedLink.Infrastructure.Extensions;
 using MedLink.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 namespace MedLink.API
 {
     public class Program
@@ -19,16 +21,37 @@ namespace MedLink.API
             builder.Services.AddApplication();
             // Add services to the container.
 
-            builder.Services.AddControllers()
-     .AddJsonOptions(options =>
-     {
+            builder.Services.AddControllers().AddJsonOptions(options =>
+             {
          options.JsonSerializerOptions.Converters.Add(
              new System.Text.Json.Serialization.JsonStringEnumConverter());
-     });
+             });
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.AddPolicy("auth", httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0
+                        }));
+
+                options.OnRejected = async (context, token) =>
+                {
+                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    await context.HttpContext.Response.WriteAsJsonAsync(
+                        new { message = "طلبات كتيرة، حاول بعد دقيقة" }, token);
+                };
+            });
+            var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>()
+                  ?? ["http://localhost:4200"];
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("Angular", policy =>
-                    policy.WithOrigins("http://localhost:4200")
+                    policy.WithOrigins(corsOrigins)
                           .AllowAnyHeader()
                           .AllowAnyMethod());
             });
@@ -75,6 +98,12 @@ namespace MedLink.API
             app.UseMiddleware<ExceptionHandlingMiddleware>();
             using (var scope = app.Services.CreateScope())
             {
+                if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
+                {
+                    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                    await db.Database.MigrateAsync();
+                }
+
                 await DbSeeder.SeedAsync(scope.ServiceProvider);
             }
             // Configure the HTTP request pipeline.
@@ -89,6 +118,7 @@ namespace MedLink.API
 
             app.UseHttpsRedirection();
             app.UseCors("Angular");
+            app.UseRateLimiter();
             app.UseAuthentication();
             app.UseAuthorization();
 

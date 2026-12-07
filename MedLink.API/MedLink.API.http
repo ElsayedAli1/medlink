@@ -1,5 +1,5 @@
 @host = https://localhost:7131
-
+@prod = https://medlink1.runasp.net
 ### 1) تسجيل الدخول
 # @name login
 POST {{host}}/api/auth/login
@@ -289,3 +289,14 @@ Authorization: Bearer {{hadminLogin.response.body.$.token}}
 ### 35) الدكتور يحاول (ممنوع)
 GET {{host}}/api/users/staff
 Authorization: Bearer {{doctorLogin.response.body.$.token}}
+
+
+
+### دخول الأدمن على الهوست
+POST {{prod}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nationalId": "29001010000001",
+  "password": "Admin@123"
+}

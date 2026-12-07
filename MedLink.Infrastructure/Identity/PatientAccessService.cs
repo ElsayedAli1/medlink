@@ -9,6 +9,8 @@ using MedLink.Domain.Entities;
 using MedLink.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using System.Net;
 
 namespace MedLink.Infrastructure.Identity;
 
@@ -17,17 +19,22 @@ public class PatientAccessService : IPatientAccessService
     private readonly IUnitOfWork _unitOfWork;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IMapper _mapper;
+    private readonly IEmailService _emailService;
+    private readonly ILogger<PatientAccessService> _logger;
 
     public PatientAccessService(
         IUnitOfWork unitOfWork,
         UserManager<ApplicationUser> userManager,
-        IMapper mapper)
+        IMapper mapper,
+        IEmailService emailService,
+        ILogger<PatientAccessService> logger)
     {
         _unitOfWork = unitOfWork;
         _userManager = userManager;
         _mapper = mapper;
+        _emailService = emailService;
+        _logger = logger;
     }
-
     // ===== 1) الملخص (وصول عادي) =====
     public async Task<ServiceResult<EmergencySummaryDto>> GetEmergencySummaryAsync(
         string nationalId, CurrentUser doctor)
@@ -61,7 +68,7 @@ public class PatientAccessService : IPatientAccessService
 
         // نسجّل الأول، وبعدين نرجّع البيانات
         await WriteLogAsync(patient.Id, doctor, AccessType.Emergency, reason.Trim());
-
+        await NotifyEmergencyAsync(patient, doctor, reason.Trim());
         var records = await _unitOfWork.MedicalRecords.FindAsync(
             r => r.PatientId == patient.Id,
             r => r.Hospital);
@@ -124,7 +131,39 @@ public class PatientAccessService : IPatientAccessService
             TotalCount = total
         });
     }
+    private async Task NotifyEmergencyAsync(Patient patient, CurrentUser doctor, string reason)
+    {
+        try
+        {
+            var account = await _userManager.FindByNameAsync(patient.NationalId);
+            if (account is null || string.IsNullOrWhiteSpace(account.Email))
+                return;
 
+            var doctorAccount = await _userManager.FindByIdAsync(doctor.Id);
+            var hospital = doctor.HospitalId.HasValue
+                ? await _unitOfWork.Hospitals.GetByIdAsync(doctor.HospitalId.Value)
+                : null;
+
+            var body = $"""
+                <div dir="rtl" style="font-family:Tahoma,Arial">
+                  <h3>تنبيه أمني: تم فتح ملفك الطبي بوصول طارئ</h3>
+                  <p>الطبيب: <b>{WebUtility.HtmlEncode(doctorAccount?.FullName ?? "غير معروف")}</b></p>
+                  <p>المستشفى: <b>{WebUtility.HtmlEncode(hospital?.Name ?? "-")}</b></p>
+                  <p>الوقت: <b>{DateTime.UtcNow:yyyy-MM-dd HH:mm}</b> (UTC)</p>
+                  <p>السبب المسجّل: {WebUtility.HtmlEncode(reason)}</p>
+                  <p>تقدر تراجع كل من تعامل مع ملفك من صفحة "ملفي الطبي" في المنصة.</p>
+                </div>
+                """;
+
+            await _emailService.SendAsync(
+                account.Email, "تنبيه: تم فتح ملفك الطبي بوصول طارئ", body);
+        }
+        catch (Exception ex)
+        {
+            // فشل الإيميل ما يمنعش الدكتور من شغله (الـ Audit اتسجّل بالفعل)
+            _logger.LogError(ex, "فشل إرسال تنبيه الطوارئ للمريض {NationalId}", patient.NationalId);
+        }
+    }
     // ===== دالة مساعدة: تسجيل الدخول في الـ AccessLog =====
     private async Task WriteLogAsync(
         Guid patientId, CurrentUser user, AccessType type, string? reason)

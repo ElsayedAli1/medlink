@@ -19,5 +19,6 @@ public enum ServiceError
     BadRequest = 1,
     Forbidden = 2,
     NotFound = 3,
-    Conflict = 4
+    Conflict = 4,
+    TooManyRequests = 5
 }
