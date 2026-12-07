@@ -117,6 +117,8 @@ namespace MedLink.API
             }
 
             app.UseHttpsRedirection();
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
             app.UseCors("Angular");
             app.UseRateLimiter();
             app.UseAuthentication();
@@ -124,7 +126,26 @@ namespace MedLink.API
 
 
             app.MapControllers();
+            app.MapFallback(context =>
+            {
+                // أي رابط بيبدأ بـ /api وملقيناهوش = 404 عادي (مش صفحة الواجهة)
+                if (context.Request.Path.StartsWithSegments("/api"))
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return Task.CompletedTask;
+                }
 
+                var indexFile = Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html");
+
+                if (!File.Exists(indexFile))
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return Task.CompletedTask;
+                }
+
+                context.Response.ContentType = "text/html; charset=utf-8";
+                return context.Response.SendFileAsync(indexFile);
+            });
             app.Run();
         }
     }
