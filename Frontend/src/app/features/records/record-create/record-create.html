@@ -1,0 +1,45 @@
+<h2>إضافة سجل طبي</h2>
+
+<form class="card" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="grid">
+    <div class="field">
+      <label for="nationalId">الرقم القومي للمريض</label>
+      <input id="nationalId" formControlName="nationalId" inputmode="numeric" maxlength="14" />
+      @if (form.controls.nationalId.touched && form.controls.nationalId.invalid) {
+        <small class="field-error">لازم 14 رقم</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="type">نوع السجل</label>
+      <select id="type" formControlName="type">
+        @for (t of types(); track t) {
+          <option [value]="t">{{ label(t) }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field wide">
+      <label for="title">العنوان</label>
+      <input id="title" formControlName="title" placeholder="مثال: صورة دم كاملة" />
+      @if (form.controls.title.touched && form.controls.title.invalid) {
+        <small class="field-error">العنوان مطلوب</small>
+      }
+    </div>
+
+    <div class="field wide">
+      <label for="notes">ملاحظات / النتيجة</label>
+      <textarea id="notes" formControlName="notes" rows="4"></textarea>
+    </div>
+
+    <div class="field wide">
+      <label for="file">ملف (اختياري: PDF / JPG / PNG حتى 10 ميجا)</label>
+      <input #fileInput id="file" type="file" accept=".pdf,.jpg,.jpeg,.png"
+             (change)="onFile($event)" />
+    </div>
+  </div>
+
+  <button type="submit" class="btn submit" [disabled]="saving()">
+    {{ saving() ? 'جاري الحفظ...' : 'حفظ السجل' }}
+  </button>
+</form>

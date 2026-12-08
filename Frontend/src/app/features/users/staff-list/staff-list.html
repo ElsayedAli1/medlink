@@ -1,0 +1,58 @@
+<p>staff-list works!</p>
+<div class="header">
+  <h2>{{ isAdmin() ? 'مديرو المستشفيات' : 'موظفو المستشفى' }}</h2>
+  <a routerLink="/staff/new" class="btn">+ إضافة</a>
+</div>
+
+<div class="card">
+  @if (loading()) {
+    <p class="muted">جاري التحميل...</p>
+  } @else if (staff().length === 0) {
+    <p class="muted">لا يوجد موظفون بعد.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الاسم</th>
+            <th>الرقم القومي</th>
+            <th>الدور</th>
+            @if (isAdmin()) { <th>المستشفى</th> }
+            <th>الحالة</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of staff(); track u.id) {
+            <tr [class.inactive]="!u.isActive">
+              <td>
+                {{ u.fullName }}
+                <div class="muted small">{{ u.email }}</div>
+              </td>
+              <td>{{ u.nationalId }}</td>
+              <td><span class="badge badge-blue">{{ roleLabel(u.role) }}</span></td>
+              @if (isAdmin()) { <td>{{ u.hospitalName ?? '-' }}</td> }
+              <td>
+                @if (u.isActive) {
+                  <span class="badge badge-green">نشط</span>
+                } @else {
+                  <span class="badge badge-gray">موقوف</span>
+                }
+              </td>
+              <td>
+                @if (u.id !== myId()) {
+                  <button type="button" class="btn btn-sm"
+                          [class.btn-danger]="u.isActive"
+                          [disabled]="busyId() === u.id"
+                          (click)="toggle(u)">
+                    {{ u.isActive ? 'إيقاف' : 'تفعيل' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

@@ -1,0 +1,30 @@
+<div class="auth-page">
+  <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()">
+    <h1>MedLink</h1>
+    <p class="muted center">سجّل دخولك للمتابعة</p>
+
+    <div class="field">
+      <label for="nationalId">الرقم القومي</label>
+      <input id="nationalId" formControlName="nationalId" inputmode="numeric"
+             maxlength="14" autocomplete="username" />
+      @if (form.controls.nationalId.touched && form.controls.nationalId.invalid) {
+        <small class="field-error">الرقم القومي لازم يكون 14 رقم</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="password">كلمة السر</label>
+      <input id="password" type="password" formControlName="password"
+             autocomplete="current-password" />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <small class="field-error">كلمة السر مطلوبة</small>
+      }
+    </div>
+
+    <button type="submit" class="btn" [disabled]="loading()">
+      {{ loading() ? 'جاري الدخول...' : 'دخول' }}
+    </button>
+    <a routerLink="/reset-password" class="link">نسيت كلمة السر؟</a>
+    <a routerLink="/activate" class="link">أول مرة؟ فعّل حسابك</a>
+  </form>
+</div>

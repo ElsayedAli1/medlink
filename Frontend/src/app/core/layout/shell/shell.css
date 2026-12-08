@@ -1,0 +1,75 @@
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ===== الشريط العلوي ===== */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.7rem 1.2rem;
+  background: var(--primary); color: #fff;
+  position: sticky; top: 0; z-index: 30;
+}
+.topbar-start { display: flex; align-items: center; gap: 0.6rem; }
+.brand { font-weight: 700; font-size: 1.25rem; }
+
+.menu-btn { display: none; background: transparent; border: 0; color: #fff; cursor: pointer; padding: 0.2rem; }
+.menu-btn svg { width: 26px; height: 26px; }
+
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.user { display: flex; align-items: center; gap: 0.7rem; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: #fff; color: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+}
+.user-info { display: flex; flex-direction: column; line-height: 1.2; }
+.user-name { font-weight: 600; font-size: 0.95rem; }
+.user-role { font-size: 0.78rem; opacity: 0.85; }
+.logout {
+  background: rgba(255, 255, 255, 0.15); color: #fff;
+  border: 0; padding: 0.4rem 0.9rem; border-radius: var(--radius-sm); cursor: pointer;
+}
+.logout:hover { background: rgba(255, 255, 255, 0.28); }
+
+/* ===== الجسم ===== */
+.body { display: flex; flex: 1; position: relative; }
+
+.sidebar {
+  width: 230px; background: var(--surface);
+  padding: 1rem 0.8rem;
+  display: flex; flex-direction: column; gap: 0.25rem;
+  border-left: 1px solid var(--border);
+}
+.sidebar a {
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.7rem 0.9rem; border-radius: var(--radius-sm);
+  color: #334155; text-decoration: none; font-weight: 600;
+}
+.sidebar a svg { width: 20px; height: 20px; flex-shrink: 0; }
+.sidebar a:hover { background: var(--bg); }
+.sidebar a.active { background: var(--primary-soft); color: var(--primary); }
+
+.content { flex: 1; padding: 1.5rem; min-width: 0; }
+.backdrop { display: none; }
+
+/* ===== الموبايل ===== */
+@media (max-width: 768px) {
+  .menu-btn { display: inline-flex; }
+  .user-info { display: none; }
+  .content { padding: 1rem; }
+
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; right: 0;
+    width: 250px; z-index: 50;
+    padding-top: 4.5rem;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+  }
+  .sidebar.open { transform: translateX(0); }
+
+  .backdrop {
+    display: block; position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.45); z-index: 40;
+  }
+}

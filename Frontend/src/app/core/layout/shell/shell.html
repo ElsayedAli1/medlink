@@ -1,0 +1,40 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="topbar-start">
+      <button type="button" class="menu-btn" (click)="toggleMenu()" aria-label="القائمة">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+      </button>
+      <span class="brand">MedLink</span>
+    </div>
+
+    <div class="user">
+      <div class="avatar">{{ initial() }}</div>
+      <div class="user-info">
+        <span class="user-name">{{ auth.user()?.fullName }}</span>
+        <span class="user-role">{{ roleLabel() }}</span>
+      </div>
+      <button type="button" class="logout" (click)="logout()">خروج</button>
+    </div>
+  </header>
+
+  <div class="body">
+    @if (menuOpen()) {
+      <div class="backdrop" (click)="closeMenu()"></div>
+    }
+
+    <nav class="sidebar" [class.open]="menuOpen()">
+      @for (item of menu(); track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active"
+           [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+           (click)="closeMenu()">
+          <svg viewBox="0 0 24 24"><path [attr.d]="iconPath(item.icon)" /></svg>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

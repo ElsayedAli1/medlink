@@ -1,0 +1,62 @@
+<h2>{{ isAdmin() ? 'إضافة مدير مستشفى' : 'إضافة موظف' }}</h2>
+
+<form class="card" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="grid">
+    <div class="field">
+      <label for="nationalId">الرقم القومي</label>
+      <input id="nationalId" formControlName="nationalId" inputmode="numeric" maxlength="14" />
+      @if (form.controls.nationalId.touched && form.controls.nationalId.invalid) {
+        <small class="field-error">لازم 14 رقم</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="fullName">الاسم الكامل</label>
+      <input id="fullName" formControlName="fullName" />
+      @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+        <small class="field-error">الاسم مطلوب</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="email">الإيميل</label>
+      <input id="email" type="email" formControlName="email" />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <small class="field-error">إيميل غير صحيح</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="password">كلمة السر</label>
+      <input id="password" type="password" formControlName="password" autocomplete="new-password" />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <small class="field-error">8 حروف على الأقل</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="role">الدور</label>
+      <select id="role" formControlName="role">
+        @for (r of allowedRoles(); track r) {
+          <option [value]="r">{{ label(r) }}</option>
+        }
+      </select>
+    </div>
+
+    @if (isAdmin()) {
+      <div class="field">
+        <label for="hospitalId">المستشفى</label>
+        <select id="hospitalId" formControlName="hospitalId">
+          <option value="">-- اختار --</option>
+          @for (h of hospitals(); track h.id) {
+            <option [value]="h.id">{{ h.name }}</option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+
+  <button type="submit" class="btn submit" [disabled]="saving()">
+    {{ saving() ? 'جاري الحفظ...' : 'إنشاء الحساب' }}
+  </button>
+</form>

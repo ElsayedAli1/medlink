@@ -1,0 +1,3 @@
+.summary { display: grid; gap: 0.5rem; margin-top: 0.4rem; }
+tr.emergency { background: #fef2f2; }
+.pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1rem; }    

@@ -1,0 +1,88 @@
+<h2>بحث عن مريض</h2>
+
+<form class="card search" [formGroup]="searchForm" (ngSubmit)="search()">
+  <input formControlName="nationalId" placeholder="الرقم القومي (14 رقم)"
+         inputmode="numeric" maxlength="14" />
+  <button type="submit" class="btn" [disabled]="searching()">
+    {{ searching() ? 'جاري البحث...' : 'بحث' }}
+  </button>
+</form>
+@if (searchForm.controls.nationalId.touched && searchForm.controls.nationalId.invalid) {
+  <small class="field-error">الرقم القومي لازم يكون 14 رقم</small>
+}
+
+@if (summary(); as s) {
+  <div class="card">
+    <h3>{{ s.fullName }}</h3>
+    <p class="muted">ملخص الطوارئ (تم تسجيل هذا الدخول في سجل المراجعة)</p>
+
+    <div class="summary">
+      <div><b>تاريخ الميلاد:</b> {{ s.dateOfBirth }}</div>
+      <div><b>فصيلة الدم:</b> <span class="badge badge-red">{{ blood(s.bloodType) }}</span></div>
+      <div><b>أمراض مزمنة:</b> {{ s.chronicDiseases ?? 'لا يوجد' }}</div>
+      <div class="allergy"><b>الحساسية:</b> {{ s.allergies ?? 'لا يوجد' }}</div>
+      <div><b>الأدوية الحالية:</b> {{ s.currentMedications ?? 'لا يوجد' }}</div>
+      <div>
+        <b>جهة اتصال الطوارئ:</b>
+        {{ s.emergencyContactName ?? '-' }} {{ s.emergencyContactPhone ?? '' }}
+      </div>
+    </div>
+  </div>
+
+  @if (!profile()) {
+    <form class="card emergency" [formGroup]="emergencyForm" (ngSubmit)="openEmergency()">
+      <h3>وصول طارئ للملف الكامل</h3>
+      <p class="muted">
+        لعرض التحاليل والأشعة والسجلات لازم تكتب سبب الطوارئ. هيتسجّل باسمك
+        ويقدر المريض يشوفه.
+      </p>
+      <textarea formControlName="reason" rows="3"
+                placeholder="سبب الطوارئ (10 حروف على الأقل)"></textarea>
+      @if (emergencyForm.controls.reason.touched && emergencyForm.controls.reason.invalid) {
+        <small class="field-error">اكتب سبب واضح (10 حروف على الأقل)</small>
+      }
+      <button type="submit" class="btn btn-danger submit" [disabled]="accessing()">
+        {{ accessing() ? 'جاري الفتح...' : 'فتح الملف الكامل' }}
+      </button>
+    </form>
+  }
+}
+
+@if (profile(); as p) {
+  <div class="card">
+    <h3>السجلات الطبية</h3>
+
+    @if (p.records.length === 0) {
+      <p class="muted">لا توجد سجلات.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>التاريخ</th><th>النوع</th><th>العنوان</th><th>المستشفى</th><th>ملاحظات</th><th>ملف</th></tr>
+          </thead>
+          <tbody>
+            @for (r of p.records; track r.id) {
+              <tr>
+                <td>{{ r.createdAt | date: 'yyyy-MM-dd' }}</td>
+                <td><span class="badge" [class]="'badge ' + recordBadge(r.type)">{{ recordLabel(r.type) }}</span></td>
+                <td>{{ r.title }}</td>
+                <td>{{ r.hospitalName }}</td>
+                <td>{{ r.notes ?? '-' }}</td>
+                <td>
+                  @if (r.hasFile) {
+                    <button type="button" class="btn btn-sm" (click)="download(r.id)"
+                            [disabled]="downloadingId() === r.id">
+                      {{ downloadingId() === r.id ? '...' : 'فتح' }}
+                    </button>
+                  } @else {
+                    -
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}

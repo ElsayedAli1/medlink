@@ -1,0 +1,48 @@
+.hero { margin-bottom: 1.2rem; }
+.hero h2 { margin-bottom: 0.1rem; }
+
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+.banner { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
+
+/* ===== بطاقات الأرقام ===== */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.stat {
+  background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 1.1rem 1.2rem; border-right: 4px solid var(--primary);
+}
+.stat.danger { border-right-color: var(--danger); }
+.stat-value { font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--primary); }
+.stat.danger .stat-value { color: var(--danger); }
+.stat-label { color: var(--muted); margin-top: 0.3rem; font-size: 0.92rem; }
+
+/* ===== الأعمدة ===== */
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
+
+/* ===== الإجراءات ===== */
+.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.7rem; margin-top: 0.6rem; }
+.action {
+  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+  padding: 1rem 0.6rem; border-radius: var(--radius); text-decoration: none; text-align: center;
+  background: var(--bg); color: #334155; font-weight: 600;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.action svg { width: 28px; height: 28px; color: var(--primary); }
+.action:hover { background: var(--primary-soft); color: var(--primary); transform: translateY(-2px); }
+
+/* ===== النشاط الحديث ===== */
+.timeline { list-style: none; margin: 0.6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+.timeline li { display: flex; gap: 0.7rem; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); margin-top: 0.55rem; flex-shrink: 0; }
+.timeline li.emergency .dot { background: var(--danger); }
+.item-title { font-weight: 600; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.time { font-size: 0.8rem; color: var(--muted); }
+
+/* ===== التحميل ===== */
+.skeletons { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+.skeleton {
+  height: 90px; border-radius: var(--radius);
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%; animation: shimmer 1.2s infinite;
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }

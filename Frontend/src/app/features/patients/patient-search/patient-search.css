@@ -1,0 +1,9 @@
+.search { display: flex; gap: 0.6rem; }
+.search input { flex: 1; }
+
+.summary { display: grid; gap: 0.5rem; }
+.allergy { color: #b91c1c; }
+
+.emergency { border: 1px solid #fecaca; }
+.emergency textarea { width: 100%; margin-top: 0.4rem; }
+.submit { margin-top: 0.8rem; }

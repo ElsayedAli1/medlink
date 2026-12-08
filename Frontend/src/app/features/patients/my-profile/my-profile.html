@@ -1,0 +1,101 @@
+<h2>ملفي الطبي</h2>
+
+@if (loading()) {
+  <p class="muted">جاري التحميل...</p>
+} @else if (profile(); as p) {
+  <div class="card">
+    <h3>{{ p.summary.fullName }}</h3>
+    <div class="summary">
+      <div><b>تاريخ الميلاد:</b> {{ p.summary.dateOfBirth }}</div>
+      <div><b>فصيلة الدم:</b> <span class="badge badge-red">{{ blood(p.summary.bloodType) }}</span></div>
+      <div><b>أمراض مزمنة:</b> {{ p.summary.chronicDiseases ?? 'لا يوجد' }}</div>
+      <div><b>الحساسية:</b> {{ p.summary.allergies ?? 'لا يوجد' }}</div>
+      <div><b>الأدوية الحالية:</b> {{ p.summary.currentMedications ?? 'لا يوجد' }}</div>
+      <div>
+        <b>جهة اتصال الطوارئ:</b>
+        {{ p.summary.emergencyContactName ?? '-' }} {{ p.summary.emergencyContactPhone ?? '' }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>سجلاتي الطبية</h3>
+
+    @if (p.records.length === 0) {
+      <p class="muted">لا توجد سجلات بعد.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>التاريخ</th><th>النوع</th><th>العنوان</th><th>المستشفى</th><th>ملاحظات</th><th>الملف</th></tr>
+          </thead>
+          <tbody>
+            @for (r of p.records; track r.id) {
+              <tr>
+                <td>{{ r.createdAt | date: 'yyyy-MM-dd' }}</td>
+                <td><span [class]="'badge ' + recordBadge(r.type)">{{ recordLabel(r.type) }}</span></td>
+                <td>{{ r.title }}</td>
+                <td>{{ r.hospitalName }}</td>
+                <td>{{ r.notes ?? '-' }}</td>
+                <td>
+                  @if (r.hasFile) {
+                    <button type="button" class="btn btn-sm" (click)="download(r.id)"
+                            [disabled]="downloadingId() === r.id">
+                      {{ downloadingId() === r.id ? '...' : 'فتح' }}
+                    </button>
+                  } @else {
+                    -
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}
+
+<div class="card">
+  <h3>مين فتح ملفي؟</h3>
+  <p class="muted">كل مرة حد بيتعامل مع ملفك بيتسجّل هنا.</p>
+
+  @if (logLoading()) {
+    <p class="muted">جاري التحميل...</p>
+  } @else if (logs().length === 0) {
+    <p class="muted">لم يتعامل أحد مع ملفك بعد.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>الوقت</th><th>الشخص</th><th>المستشفى</th><th>النوع</th><th>السبب / العملية</th></tr>
+        </thead>
+        <tbody>
+          @for (l of logs(); track $index) {
+            <tr [class.emergency]="l.accessType === 'Emergency'">
+              <td>{{ l.accessedAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td>{{ l.accessedByName }}</td>
+              <td>{{ l.hospitalName ?? '-' }}</td>
+              <td>
+                @if (l.accessType === 'Emergency') {
+                  <span class="badge badge-red">طوارئ</span>
+                } @else {
+                  <span class="badge badge-gray">عادي</span>
+                }
+              </td>
+              <td>{{ l.reason ?? '-' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button type="button" class="btn btn-secondary btn-sm"
+              (click)="loadLogs(page() - 1)" [disabled]="page() <= 1">السابق</button>
+      <span class="muted">صفحة {{ page() }} من {{ totalPages() }}</span>
+      <button type="button" class="btn btn-secondary btn-sm"
+              (click)="loadLogs(page() + 1)" [disabled]="page() >= totalPages()">التالي</button>
+    </div>
+  }
+</div>

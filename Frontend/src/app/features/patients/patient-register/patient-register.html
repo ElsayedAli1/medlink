@@ -1,0 +1,75 @@
+<h2>تسجيل مريض جديد</h2>
+
+<form class="card" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="grid">
+    <div class="field">
+      <label for="nationalId">الرقم القومي</label>
+      <input id="nationalId" formControlName="nationalId" inputmode="numeric" maxlength="14" />
+      @if (form.controls.nationalId.touched && form.controls.nationalId.invalid) {
+        <small class="field-error">لازم 14 رقم</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="fullName">الاسم الكامل</label>
+      <input id="fullName" formControlName="fullName" />
+      @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+        <small class="field-error">الاسم مطلوب</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="email">الإيميل (هيتبعت عليه كود التفعيل)</label>
+      <input id="email" type="email" formControlName="email" />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <small class="field-error">إيميل غير صحيح</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="dateOfBirth">تاريخ الميلاد</label>
+      <input id="dateOfBirth" type="date" formControlName="dateOfBirth" />
+      @if (form.controls.dateOfBirth.touched && form.controls.dateOfBirth.invalid) {
+        <small class="field-error">مطلوب</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="bloodType">فصيلة الدم</label>
+      <select id="bloodType" formControlName="bloodType">
+        @for (b of bloodTypes; track b) {
+          <option [value]="b">{{ bloodLabel(b) }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="chronicDiseases">أمراض مزمنة</label>
+      <input id="chronicDiseases" formControlName="chronicDiseases" />
+    </div>
+
+    <div class="field">
+      <label for="allergies">حساسية</label>
+      <input id="allergies" formControlName="allergies" />
+    </div>
+
+    <div class="field">
+      <label for="currentMedications">الأدوية الحالية</label>
+      <input id="currentMedications" formControlName="currentMedications" />
+    </div>
+
+    <div class="field">
+      <label for="ecName">اسم جهة اتصال الطوارئ</label>
+      <input id="ecName" formControlName="emergencyContactName" />
+    </div>
+
+    <div class="field">
+      <label for="ecPhone">تليفون جهة الاتصال</label>
+      <input id="ecPhone" formControlName="emergencyContactPhone" />
+    </div>
+  </div>
+
+  <button type="submit" class="btn submit" [disabled]="saving()">
+    {{ saving() ? 'جاري الحفظ...' : 'تسجيل المريض' }}
+  </button>
+</form>

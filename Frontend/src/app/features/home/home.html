@@ -1,0 +1,81 @@
+<section class="hero">
+  <div>
+    <h2>{{ greeting() }}، {{ name() }}</h2>
+    <p class="muted">{{ roleLabel() }} · {{ today | date: 'yyyy-MM-dd' }}</p>
+  </div>
+</section>
+
+@if (loading()) {
+  <div class="skeletons">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
+} @else if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+} @else if (data(); as d) {
+
+  @if (d.alert) {
+    <div class="alert alert-error banner">
+      <svg viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01" /></svg>
+      <span>{{ d.alert }}</span>
+    </div>
+  }
+
+  @if (d.stats.length > 0) {
+    <div class="stats">
+      @for (s of d.stats; track s.key) {
+        <div class="stat" [class.danger]="s.tone === 'danger'">
+          <div class="stat-value">{{ s.value }}</div>
+          <div class="stat-label">{{ s.label }}</div>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="columns">
+    @if (actions().length > 0) {
+      <div class="card">
+        <h3>إجراءات سريعة</h3>
+        <div class="actions">
+          @for (a of actions(); track a.path) {
+            <a class="action" [routerLink]="a.path">
+              <svg viewBox="0 0 24 24"><path [attr.d]="iconPath(a.icon)" /></svg>
+              <span>{{ a.label }}</span>
+            </a>
+          }
+        </div>
+      </div>
+    }
+
+    @if (d.recentTitle) {
+      <div class="card">
+        <h3>{{ d.recentTitle }}</h3>
+
+        @if (d.recent.length === 0) {
+          <p class="muted">لا يوجد نشاط بعد.</p>
+        } @else {
+          <ul class="timeline">
+            @for (r of d.recent; track $index) {
+              <li [class.emergency]="r.isEmergency">
+                <div class="dot"></div>
+                <div class="item">
+                  <div class="item-title">
+                    {{ r.title }}
+                    @if (r.isEmergency) {
+                      <span class="badge badge-red">طوارئ</span>
+                    }
+                  </div>
+                  @if (r.subtitle) {
+                    <div class="muted">{{ r.subtitle }}</div>
+                  }
+                  <div class="time">{{ r.at | date: 'yyyy-MM-dd HH:mm' }}</div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </div>
+}
